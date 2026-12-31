@@ -52,7 +52,7 @@ d.words.forEach((w,i)=>{q.push({s:w.enSrc,label:'Step 3 · Key words',w:i});q.pu
 function clearHi(){document.querySelectorAll('.verse.active,.word.active').forEach(e=>e.classList.remove('active'));document.querySelectorAll('.kw.on').forEach(e=>e.classList.remove('on'))}
 function hi(it){clearHi();cur=it;let el=null;if(it.v!=null)el=document.querySelector('[data-v="'+it.v+'"]');if(it.w!=null)el=document.querySelector('[data-w="'+it.w+'"]');if(el){el.classList.add('active');const r=el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)el.scrollIntoView({block:'nearest',behavior:'smooth'})}}
 function stopAudio(){au.pause();au.removeAttribute('src');au.load();queue=[];qi=-1;cur=null;clearHi();$('status').textContent='';$('miniTitle').textContent='Tap play to start';$('miniTime').textContent='0:00 / 0:00';$('miniPlay').textContent='▶'}
-function goDay(n){if(n<0||n>=DAYS.length||n===idx)return;stopAudio();idx=n;history.replaceState(null,'','?day='+(idx+1));render()}
+function goDay(n){if(n<0||n>=DAYS.length||n===idx)return;stopAudio();idx=n;history.replaceState(null,'','?day='+(idx+1));render();window.scrollTo(0,0)}
 function playQueue(q){stopAudio();queue=q;qi=-1;$('status').textContent='Loading audio...';loadDay(DAYS[idx].day).then(next).catch(()=>{$('status').textContent='Audio failed to load. Check your connection.'})}
 function next(){qi++;if(qi>=queue.length){clearHi();cur=null;$('status').textContent='Done. Well done today.';$('miniTitle').textContent='Tap play to start';return}
 const it=queue[qi];hi(it);au.src=src(it.s);au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Tap play to start'})}
