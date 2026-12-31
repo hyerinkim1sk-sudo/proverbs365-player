@@ -28,7 +28,7 @@ footer{text-align:center;color:#7a6a58;font-size:12px;margin-top:20px;line-heigh
 <div class="mini"><button id="miniPlay" aria-label="Play">▶</button><div class="t"><b id="miniTitle">Tap play to start</b><br><small id="miniTime">0:00 / 0:00</small></div><button class="speed" id="speed">1.0×</button></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-let DAYS=[],idx=0,queue=[],qi=-1,speed=1;
+let DAYS=[],idx=0,queue=[],qi=-1,speed=1;window.AUDIO={};const loadedDays={};function loadDay(n){if(loadedDays[n])return loadedDays[n];loadedDays[n]=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='audio-data/day-'+String(n).padStart(3,'0')+'.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});return loadedDays[n]}function src(s){return window.AUDIO[s]?'data:audio/mpeg;base64,'+window.AUDIO[s]:s}
 const $=id=>document.getElementById(id),au=$('audio');
 function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function render(){const d=DAYS[idx];$('eyebrow').textContent=(d.ref+' · DAY '+d.day+' OF 365').toUpperCase();
@@ -39,13 +39,13 @@ $('days').innerHTML=DAYS.map((x,i)=>`<button data-d="${i}" class="${i===idx?'on'
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>playQueue([{s:d.verses[+b.dataset.v].enSrc,label:'English'},{s:d.verses[+b.dataset.v].src,label:'Korean'}]));
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>playQueue([{s:d.words[+b.dataset.w].enSrc,label:'Key word — English'},{s:d.words[+b.dataset.w].koSrc,label:'Key word — Korean'}]));
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{idx=+b.dataset.d;au.pause();history.replaceState(null,'','?day='+(idx+1));render()});
-const on=document.querySelector('.days button.on');if(on)on.scrollIntoView({block:'nearest'});}
+const on=document.querySelector('.days button.on');if(on)on.scrollIntoView({block:'nearest'});loadDay(d.day);}
 function lesson(){const d=DAYS[idx],q=[];d.verses.forEach(v=>q.push({s:v.enSrc,label:'Step 1 · English once'}));
 for(let r=1;r<=3;r++)d.verses.forEach(v=>q.push({s:v.src,label:'Step 2 · Korean '+r+' of 3'}));
 d.words.forEach(w=>{q.push({s:w.enSrc,label:'Step 3 · Key words'});q.push({s:w.koSrc,label:'Step 3 · Key words'})});return q}
-function playQueue(q){queue=q;qi=-1;next()}
+function playQueue(q){queue=q;qi=-1;$('status').textContent='Loading audio...';loadDay(DAYS[idx].day).then(next).catch(()=>{$('status').textContent='Audio failed to load. Check your connection.'})}
 function next(){qi++;if(qi>=queue.length){$('status').textContent='Done. Well done today.';$('miniTitle').textContent='Tap play to start';return}
-const it=queue[qi];au.src=it.s;au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Tap play to start'})}
+const it=queue[qi];au.src=src(it.s);au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Tap play to start'})}
 au.onended=next;au.ontimeupdate=()=>{$('miniTime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)};
 $('play').onclick=()=>playQueue(lesson());$('miniPlay').onclick=()=>{if(au.src&&!au.ended){au.paused?au.play():au.pause()}else playQueue(lesson())};
 $('prev').onclick=()=>{if(idx>0){idx--;render()}};$('next').onclick=()=>{if(idx<DAYS.length-1){idx++;render()}};
