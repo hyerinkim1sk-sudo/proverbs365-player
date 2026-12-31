@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Proverbs Audio Player</title><meta name="description" content="Proverbs 365 Korean Bible tracing audio: English once, Korean 3 times, then key words.">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#f6efe3;color:#2b2118}
+.wrap{max-width:760px;margin:auto;padding:20px 16px 110px}header{text-align:center;padding:14px 0 4px}
+.eyebrow{color:#b03a2e;font-weight:800;letter-spacing:.14em;font-size:13px}h1{font-family:Georgia,serif;font-size:34px;margin:8px 0}
+.card{background:#fffdf7;border:1px solid #e7dcc8;border-radius:24px;padding:22px;margin:16px 0;text-align:center}
+.ko{font-size:24px;font-weight:700;line-height:1.6}.en{font-size:12px;font-weight:400;color:#7a6a58;line-height:1.6}
+.pills{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}.pill{background:#efe4cf;border-radius:999px;padding:8px 14px;font-weight:700}.pill b{color:#b03a2e}
+#play{width:118px;height:118px;border-radius:50%;border:0;background:#b03a2e;color:#fff;cursor:pointer;display:block;margin:14px auto}
+#play svg{width:44px;height:44px;margin-left:8px}
+.verse,.word{background:#fffdf7;border:1px solid #e7dcc8;border-radius:16px;padding:14px 16px;margin:10px 0;cursor:pointer;text-align:left;width:100%;color:inherit}
+.verse.active .ko,.word.active .wko{color:#c0392b}.wko{font-size:23px;font-weight:800}.wen{font-size:13px;font-weight:400;color:#7a6a58}
+.days{display:flex;gap:8px;flex-wrap:wrap}.days{max-height:180px;overflow:auto;padding:4px}.days button{flex:1;min-width:58px;padding:12px 4px;border-radius:999px;border:1px solid #e7dcc8;background:#fffdf7;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.days button.on{background:#b03a2e;color:#fff}
+.mini{position:fixed;left:0;right:0;bottom:0;background:#ffffff;border-top:1px solid #e5e5e5;padding:12px 16px;display:flex;align-items:center;gap:12px;color:#222}
+.mini button{width:52px;height:52px;border-radius:50%;border:0;background:#b03a2e;color:#fff;cursor:pointer;flex:none}
+.mini .t{flex:1}.mini small{color:#666}.speed{border:1px solid #ddd!important;background:#fff!important;color:#222!important;width:auto!important;height:auto!important;border-radius:999px!important;padding:10px 14px;font-weight:800}
+footer{text-align:center;color:#7a6a58;font-size:12px;margin-top:20px;line-height:1.6}</style></head><body><main class="wrap">
+<header><div class="eyebrow" id="eyebrow">DAY 1 OF 365</div><h1>Proverbs Audio Player</h1></header>
+<section class="card"><div class="ko" id="ko"></div><div class="en" id="en"></div>
+<div class="pills"><span class="pill"><b>1</b> English once</span><span class="pill"><b>2</b> Korean 3 times</span><span class="pill"><b>3</b> Key words</span></div>
+<button id="play" aria-label="Play the full lesson"><svg viewBox="0 0 24 24"><path d="M7 4.5v15c0 1.4 1.5 2.2 2.7 1.5l11-7.5c1.1-.7 1.1-2.3 0-3l-11-7.5C8.5 2.3 7 3.1 7 4.5z" fill="#fff"/></svg></button>
+<div><b>Play the full lesson</b></div><div id="status" class="en"></div></section>
+<h2>Verses</h2><section id="verses"></section><h2>Key words</h2><section id="words"></section>
+<h2>Day</h2><section class="days" id="days"></section>
+<div style="display:flex;gap:8px;margin-top:14px"><button class="verse" id="prev" style="text-align:center">← Previous day</button><button class="verse" id="next" style="text-align:center">Next day →</button></div>
+<footer>Seoulllust · Proverbs 365<br>Korean: Gaeyeok Hangul (1961) · English: King James Version</footer></main>
+<div class="mini"><button id="miniPlay" aria-label="Play">▶</button><div class="t"><b id="miniTitle">Tap play to start</b><br><small id="miniTime">0:00 / 0:00</small></div><button class="speed" id="speed">1.0×</button></div>
+<audio id="audio" playsinline preload="auto"></audio>
+<script>
+let DAYS=[],idx=0,queue=[],qi=-1,speed=1;
+const $=id=>document.getElementById(id),au=$('audio');
+function fmt(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function render(){const d=DAYS[idx];$('eyebrow').textContent=(d.ref+' · DAY '+d.day+' OF 365').toUpperCase();
+$('ko').textContent=d.verses.map(v=>v.ko).join(' ');$('en').textContent=d.verses.map(v=>v.en).join(' ');
+$('verses').innerHTML=d.verses.map((v,i)=>`<button class="verse" data-v="${i}"><div class="en">${v.ref}</div><div class="ko">${v.ko}</div><div class="en">${v.en}</div></button>`).join('');
+$('words').innerHTML=d.words.map((w,i)=>`<button class="word" data-w="${i}"><span class="wko">${w.ko}</span> <span class="wen">${w.en}</span></button>`).join('');
+$('days').innerHTML=DAYS.map((x,i)=>`<button data-d="${i}" class="${i===idx?'on':''}">Day ${x.day}</button>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>playQueue([{s:d.verses[+b.dataset.v].enSrc,label:'English'},{s:d.verses[+b.dataset.v].src,label:'Korean'}]));
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>playQueue([{s:d.words[+b.dataset.w].enSrc,label:'Key word — English'},{s:d.words[+b.dataset.w].koSrc,label:'Key word — Korean'}]));
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{idx=+b.dataset.d;au.pause();history.replaceState(null,'','?day='+(idx+1));render()});
+const on=document.querySelector('.days button.on');if(on)on.scrollIntoView({block:'nearest'});}
+function lesson(){const d=DAYS[idx],q=[];d.verses.forEach(v=>q.push({s:v.enSrc,label:'Step 1 · English once'}));
+for(let r=1;r<=3;r++)d.verses.forEach(v=>q.push({s:v.src,label:'Step 2 · Korean '+r+' of 3'}));
+d.words.forEach(w=>{q.push({s:w.enSrc,label:'Step 3 · Key words'});q.push({s:w.koSrc,label:'Step 3 · Key words'})});return q}
+function playQueue(q){queue=q;qi=-1;next()}
+function next(){qi++;if(qi>=queue.length){$('status').textContent='Done. Well done today.';$('miniTitle').textContent='Tap play to start';return}
+const it=queue[qi];au.src=it.s;au.playbackRate=speed;$('status').textContent=it.label;$('miniTitle').textContent=it.label;au.play().catch(()=>{$('status').textContent='Tap play to start'})}
+au.onended=next;au.ontimeupdate=()=>{$('miniTime').textContent=fmt(au.currentTime)+' / '+fmt(au.duration)};
+$('play').onclick=()=>playQueue(lesson());$('miniPlay').onclick=()=>{if(au.src&&!au.ended){au.paused?au.play():au.pause()}else playQueue(lesson())};
+$('prev').onclick=()=>{if(idx>0){idx--;render()}};$('next').onclick=()=>{if(idx<DAYS.length-1){idx++;render()}};
+$('speed').onclick=()=>{speed=speed===1?1.25:1;$('speed').textContent=speed.toFixed(2).replace(/0$/,'')+'×';au.playbackRate=speed};
+fetch('days.json').then(r=>r.json()).then(d=>{DAYS=d.days;const p=new URLSearchParams(location.search),sd=parseInt(p.get('day')||'1',10);if(sd>=1&&sd<=DAYS.length)idx=sd-1;render()});
+</script></body></html>
